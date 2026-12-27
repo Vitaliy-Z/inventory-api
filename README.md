@@ -1,6 +1,6 @@
 # Inventory API
 
-Inventory management API for a warehouse. This is the project skeleton: it has no business logic yet.
+Inventory management API for a warehouse. So far employees can register; there is no inventory logic yet.
 
 Stack: TypeScript, Express 5, Drizzle ORM, SQLite (`better-sqlite3`), Vitest.
 
@@ -10,6 +10,7 @@ Requires Node.js 24.
 
 ```sh
 npm install
+npm run db:migrate
 npm run dev
 ```
 
@@ -21,6 +22,30 @@ curl http://localhost:3000/health
 ```
 
 `GET /health` responds 503 with `{"status":"error"}` when the database is unavailable.
+
+> [!WARNING]
+> Keep the API on an internal network. Anyone who can reach it can register, and sign-in attempts will not be limited.
+
+## Endpoints
+
+### `POST /employees`
+
+Registers an employee. It does not sign them in.
+
+```sh
+curl http://localhost:3000/employees \
+  -H 'Content-Type: application/json' \
+  -d '{"email":"ada@example.com","password":"correct horse","name":"Ada Lovelace"}'
+# {"id":1,"email":"ada@example.com","name":"Ada Lovelace"}
+```
+
+| Field      | Rules                                                                |
+| ---------- | -------------------------------------------------------------------- |
+| `email`    | Valid address, up to 254 characters; stored trimmed and in lowercase |
+| `password` | 8 to 128 characters of any kind; never trimmed                       |
+| `name`     | 1 to 100 characters after trimming                                   |
+
+Responds 201 with the employee, 400 when a field is invalid, or 409 when the email is already registered.
 
 ## Commands
 

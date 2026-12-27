@@ -30,7 +30,7 @@ test('malformed JSON responds 400 in the shared error format', async () => {
 });
 
 test('an unexpected error responds 500 without leaking its message', async () => {
-  // The skeleton has no route that can fail unexpectedly, so mount the handler on one that does.
+  // Mount the handler on a route that always fails, so the test does not depend on a real one.
   const app = express();
   app.get('/boom', () => {
     throw new Error('secret detail');

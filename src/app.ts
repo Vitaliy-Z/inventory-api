@@ -1,6 +1,7 @@
 import express from 'express';
 import type { Logger } from 'pino';
 import type { AppDatabase } from './db/database.js';
+import { registerHandler } from './employees/employees.js';
 import { errorHandler, notFoundHandler } from './errors.js';
 import { healthHandler } from './health/health.js';
 import { requestLogger } from './logger.js';
@@ -18,6 +19,7 @@ export function createApp({ db, logger }: AppDependencies) {
   app.use(express.json());
 
   app.get('/health', healthHandler(db));
+  app.post('/employees', registerHandler(db));
 
   app.use(notFoundHandler);
   app.use(errorHandler);
