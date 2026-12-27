@@ -214,3 +214,111 @@ test('neither the password nor the token reaches the logs', async () => {
   expect(lines.join('')).not.toContain(readCookie(signedIn).token);
   expect(lines.join('')).not.toContain('scrypt$');
 });
+
+/** Signs Ada in and returns the `Cookie` header that carries the session. */
+async function signIn(app: ReturnType<typeof createApp>) {
+  const response = await request(app).post('/sessions').send(credentials);
+  return `session=${readCookie(response).token}`;
+}
+
+test('GET /employees/me responds 200 with the signed-in employee', async () => {
+  const { app } = await buildApp();
+  await request(app)
+    .post('/employees')
+    .send({ email: 'grace@example.com', password: 'nanosecond', name: 'Grace Hopper' });
+  const signedIn = await request(app)
+    .post('/sessions')
+    .send({ email: 'grace@example.com', password: 'nanosecond' });
+
+  const response = await request(app)
+    .get('/employees/me')
+    .set('Cookie', `theme=dark; session=${readCookie(signedIn).token}; lang=en`);
+
+  expect(response.status).toBe(200);
+  expect(response.body).toEqual({
+    id: signedIn.body.id,
+    email: 'grace@example.com',
+    name: 'Grace Hopper',
+  });
+});
+
+const unauthorized = { error: { code: 'UNAUTHORIZED', message: 'A valid session is required' } };
+
+test.each([
+  ['no cookie', undefined],
+  ['only other cookies', 'theme=dark; mysession=abc'],
+  ['an empty token', 'session='],
+  ['a malformed token', 'session=%E0%A4%A; ;=;session'],
+  ['an unknown token', `session=${'A'.repeat(43)}`],
+])('a request with %s responds 401', async (_case, cookie) => {
+  const { app } = await buildApp();
+  await signIn(app);
+
+  const response = await request(app)
+    .get('/employees/me')
+    .set(cookie === undefined ? {} : { Cookie: cookie });
+
+  expect(response.status).toBe(401);
+  expect(response.body).toEqual(unauthorized);
+});
+
+test('a session ends exactly seven days after sign-in, even if it was used', async () => {
+  const { app } = await buildApp();
+  const start = Date.parse('2030-01-01T12:00:00.000Z');
+  onTestFinished(() => {
+    vi.useRealTimers();
+  });
+  vi.setSystemTime(start);
+  const cookie = await signIn(app);
+
+  vi.setSystemTime(start + 7 * DAY_MS - 1);
+  const justBefore = await request(app).get('/employees/me').set('Cookie', cookie);
+  vi.setSystemTime(start + 7 * DAY_MS);
+  const atExpiry = await request(app).get('/employees/me').set('Cookie', cookie);
+
+  expect(justBefore.status).toBe(200);
+  expect(justBefore.headers).not.toHaveProperty('set-cookie');
+  expect(atExpiry.status).toBe(401);
+  expect(atExpiry.body).toEqual(unauthorized);
+});
+
+test("two sessions work at once, and deleting one's row ends only that one", async () => {
+  const { app, db } = await buildApp();
+  const first = await signIn(app);
+  const second = await signIn(app);
+  const statuses = async () => [
+    (await request(app).get('/employees/me').set('Cookie', first)).status,
+    (await request(app).get('/employees/me').set('Cookie', second)).status,
+  ];
+  expect(await statuses()).toEqual([200, 200]);
+
+  const firstHash = createHash('sha256').update(first.slice('session='.length)).digest('hex');
+  db.run(sql`delete from sessions where token_hash = ${firstHash}`);
+
+  expect(await statuses()).toEqual([401, 200]);
+});
+
+test('without a session, unknown routes and other methods of public paths respond 401', async () => {
+  const { app } = await buildApp();
+
+  for (const response of [
+    await request(app).get('/missing'),
+    await request(app).post('/health'),
+    await request(app).get('/employees'),
+  ]) {
+    expect(response.status).toBe(401);
+    expect(response.body).toEqual(unauthorized);
+  }
+});
+
+test('protected routes parse the request body only after the session check', async () => {
+  const { app } = await buildApp();
+  const cookie = await signIn(app);
+  const sendMalformed = () => request(app).post('/missing').set('Content-Type', 'application/json');
+
+  const withoutSession = await sendMalformed().send('{"broken":');
+  const withSession = await sendMalformed().set('Cookie', cookie).send('{"broken":');
+
+  expect(withoutSession.status).toBe(401);
+  expect(withSession.status).toBe(400);
+});

@@ -1,6 +1,6 @@
 import { createHash, randomBytes } from 'node:crypto';
-import { eq, lte } from 'drizzle-orm';
-import type { RequestHandler } from 'express';
+import { and, eq, gt, lte } from 'drizzle-orm';
+import type { Request, RequestHandler, Response } from 'express';
 import type { AppDatabase } from '../db/database.js';
 import { employees, sessions } from '../db/schema.js';
 import { normalizeEmail } from '../employees/employees.js';
@@ -9,6 +9,19 @@ import { ClientError } from '../errors.js';
 
 const SESSION_LIFETIME_MS = 7 * 24 * 60 * 60 * 1000;
 const TOKEN_BYTES = 32;
+const COOKIE_NAME = 'session';
+
+/** What `requireSession` puts in `res.locals` for the handlers after it. */
+export interface SessionLocals {
+  employee: Pick<typeof employees.$inferSelect, 'id' | 'email' | 'name'>;
+  session: typeof sessions.$inferSelect;
+}
+
+/** A handler mounted after `requireSession`. */
+export type ProtectedHandler = (
+  req: Request,
+  res: Response<unknown, SessionLocals>,
+) => void | Promise<void>;
 
 function parseCredentials(body: unknown) {
   const { email, password } = (body ?? {}) as Record<string, unknown>;
@@ -52,7 +65,7 @@ export function signInHandler(
     }
 
     const token = startSession(db, employee.id);
-    res.cookie('session', token, {
+    res.cookie(COOKIE_NAME, token, {
       httpOnly: true,
       sameSite: 'lax',
       secure: secureCookies,
@@ -60,5 +73,37 @@ export function signInHandler(
       maxAge: SESSION_LIFETIME_MS,
     });
     res.status(201).json({ id: employee.id, email: employee.email, name: employee.name });
+  };
+}
+
+function readSessionToken(req: Request) {
+  const prefix = `${COOKIE_NAME}=`;
+  return req.headers.cookie
+    ?.split(';')
+    .map((pair) => pair.trim())
+    .find((pair) => pair.startsWith(prefix))
+    ?.slice(prefix.length);
+}
+
+/** Lets only requests with a session through. Everything mounted after it is protected. */
+export function requireSession(db: AppDatabase): RequestHandler {
+  return (req, res, next) => {
+    const token = readSessionToken(req);
+    const current =
+      token &&
+      db
+        .select({
+          employee: { id: employees.id, email: employees.email, name: employees.name },
+          session: sessions,
+        })
+        .from(sessions)
+        .innerJoin(employees, eq(employees.id, sessions.employeeId))
+        .where(and(eq(sessions.tokenHash, hashToken(token)), gt(sessions.expiresAt, new Date())))
+        .get();
+    if (!current) {
+      throw new ClientError(401, 'A valid session is required');
+    }
+    Object.assign(res.locals, current satisfies SessionLocals);
+    next();
   };
 }

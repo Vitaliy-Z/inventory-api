@@ -28,6 +28,10 @@ curl http://localhost:3000/health
 
 ## Endpoints
 
+Every request needs a session, except `GET /health`, `POST /employees` and `POST /sessions`. Without a valid session the response is 401, also for unknown routes. All signed-in employees have equal access.
+
+The guard is `requireSession` in `src/app.ts`. A route mounted after it is protected by its position; its handler reads the current `employee` and `session` from `res.locals`. Mount a route before the guard only to make it public.
+
 ### `POST /employees`
 
 Registers an employee. It does not sign them in.
@@ -62,6 +66,17 @@ curl -i http://localhost:3000/sessions \
 The session lasts seven days and its token is only in the cookie. Signing in again starts another session and keeps the others. The cookie also has `Secure`, except under `npm run dev`.
 
 Responds 201 with the employee, 400 when a field is missing or not a string, or 401 when the email or the password is wrong, without saying which.
+
+### `GET /employees/me`
+
+Returns the signed-in employee. Pass the value of the `session` cookie from the sign-in response:
+
+```sh
+curl http://localhost:3000/employees/me -H 'Cookie: session=...'
+# {"id":1,"email":"ada@example.com","name":"Ada Lovelace"}
+```
+
+Responds 200 with the employee, or 401 when the session is missing, unknown, malformed or expired.
 
 ## Commands
 

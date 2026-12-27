@@ -2,6 +2,7 @@ import type { RequestHandler } from 'express';
 import type { AppDatabase } from '../db/database.js';
 import { employees } from '../db/schema.js';
 import { ClientError } from '../errors.js';
+import type { ProtectedHandler } from '../sessions/sessions.js';
 import { hashPassword } from './passwords.js';
 
 const MAX_EMAIL_LENGTH = 254;
@@ -69,3 +70,7 @@ export function registerHandler(db: AppDatabase): RequestHandler {
     res.status(201).json(employee);
   };
 }
+
+export const currentEmployeeHandler: ProtectedHandler = (_req, res) => {
+  res.json(res.locals.employee);
+};

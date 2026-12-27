@@ -1,4 +1,5 @@
 import { Writable } from 'node:stream';
+import { migrate } from 'drizzle-orm/better-sqlite3/migrator';
 import request from 'supertest';
 import { expect, test } from 'vitest';
 import { createApp } from './app.js';
@@ -14,6 +15,7 @@ function buildApp() {
     },
   });
   const db = openDatabase(':memory:');
+  migrate(db, { migrationsFolder: './drizzle' });
   const app = createApp({ db, logger: createLogger({ level: 'info', destination }) });
   return { app, db, lines };
 }
@@ -26,7 +28,7 @@ test('requests are logged with method, path, status and duration', async () => {
   expect(lines).toHaveLength(1);
   expect(JSON.parse(lines[0]!)).toMatchObject({
     req: { method: 'GET', url: '/missing' },
-    res: { statusCode: 404 },
+    res: { statusCode: 401 },
     responseTime: expect.any(Number),
   });
 });

@@ -1,3 +1,4 @@
+import { migrate } from 'drizzle-orm/better-sqlite3/migrator';
 import express from 'express';
 import pino from 'pino';
 import request from 'supertest';
@@ -7,11 +8,20 @@ import { openDatabase } from './db/database.js';
 import { errorHandler } from './errors.js';
 
 function buildApp() {
-  return createApp({ db: openDatabase(':memory:'), logger: pino({ level: 'silent' }) });
+  const db = openDatabase(':memory:');
+  migrate(db, { migrationsFolder: './drizzle' });
+  return createApp({ db, logger: pino({ level: 'silent' }) });
 }
 
-test('an unknown route responds 404 in the shared error format', async () => {
-  const response = await request(buildApp()).get('/missing');
+test('an unknown route responds 404 in the shared error format to a signed-in employee', async () => {
+  const app = buildApp();
+  const ada = { email: 'ada@example.com', password: 'correct horse', name: 'Ada Lovelace' };
+  await request(app).post('/employees').send(ada);
+  const signedIn = await request(app).post('/sessions').send(ada);
+
+  const response = await request(app)
+    .get('/missing')
+    .set('Cookie', signedIn.get('Set-Cookie') ?? []);
 
   expect(response.status).toBe(404);
   expect(response.body).toEqual({ error: { code: 'NOT_FOUND', message: 'Route not found' } });
@@ -19,7 +29,7 @@ test('an unknown route responds 404 in the shared error format', async () => {
 
 test('malformed JSON responds 400 in the shared error format', async () => {
   const response = await request(buildApp())
-    .post('/health')
+    .post('/employees')
     .set('Content-Type', 'application/json')
     .send('{"broken":');
 

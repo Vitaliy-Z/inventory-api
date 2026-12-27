@@ -1,11 +1,11 @@
 import express from 'express';
 import type { Logger } from 'pino';
 import type { AppDatabase } from './db/database.js';
-import { registerHandler } from './employees/employees.js';
+import { currentEmployeeHandler, registerHandler } from './employees/employees.js';
 import { errorHandler, notFoundHandler } from './errors.js';
 import { healthHandler } from './health/health.js';
 import { requestLogger } from './logger.js';
-import { signInHandler } from './sessions/sessions.js';
+import { requireSession, signInHandler } from './sessions/sessions.js';
 
 export interface AppDependencies {
   db: AppDatabase;
@@ -19,11 +19,17 @@ export function createApp({ db, logger, secureCookies = true }: AppDependencies)
   app.disable('x-powered-by');
 
   app.use(requestLogger(logger));
+
+  // Public routes. They parse their own bodies, because the guard below comes before parsing.
+  app.get('/health', healthHandler(db));
+  app.post('/employees', express.json(), registerHandler(db));
+  app.post('/sessions', express.json(), signInHandler(db, { secureCookies }));
+
+  // Everything mounted below this line requires a session, including unknown routes.
+  app.use(requireSession(db));
   app.use(express.json());
 
-  app.get('/health', healthHandler(db));
-  app.post('/employees', registerHandler(db));
-  app.post('/sessions', signInHandler(db, { secureCookies }));
+  app.get('/employees/me', currentEmployeeHandler);
 
   app.use(notFoundHandler);
   app.use(errorHandler);
