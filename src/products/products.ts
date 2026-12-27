@@ -4,7 +4,7 @@ import type { AppDatabase } from '../db/database.js';
 import { movements, products } from '../db/schema.js';
 import { ClientError } from '../errors.js';
 import type { ProtectedHandler } from '../sessions/sessions.js';
-import { parseText } from '../validation.js';
+import { parseId, parseText } from '../validation.js';
 
 /** Selects products as they appear in responses, with the stock calculated from movements. */
 function selectProducts(db: Pick<AppDatabase, 'select'>) {
@@ -46,23 +46,10 @@ function parseProductChange(body: unknown) {
   };
 }
 
-/** A malformed id counts as one that does not exist. */
-export function parseProductId(value: unknown) {
-  const id = Number(value);
-  if (!Number.isSafeInteger(id) || id < 1 || String(id) !== value) {
-    throw productNotFound();
-  }
-  return id;
-}
-
-function productNotFound() {
-  return new ClientError(404, 'Product not found');
-}
-
 export function findProduct(db: Pick<AppDatabase, 'select'>, id: number) {
   const product = selectProducts(db).where(eq(products.id, id)).get();
   if (!product) {
-    throw productNotFound();
+    throw new ClientError(404, 'Product not found');
   }
   return product;
 }
@@ -91,14 +78,14 @@ export function listProductsHandler(db: AppDatabase): ProtectedHandler {
 
 export function getProductHandler(db: AppDatabase): ProtectedHandler {
   return (req, res) => {
-    res.json(findProduct(db, parseProductId(req.params.id)));
+    res.json(findProduct(db, parseId(req.params.id, 'Product')));
   };
 }
 
 export function changeProductHandler(db: AppDatabase): ProtectedHandler {
   return (req, res) => {
     // An unknown product is reported before an invalid body.
-    const { id } = findProduct(db, parseProductId(req.params.id));
+    const { id } = findProduct(db, parseId(req.params.id, 'Product'));
     const change = parseProductChange(req.body);
     try {
       db.update(products).set(change).where(eq(products.id, id)).run();
@@ -115,7 +102,7 @@ export function changeProductHandler(db: AppDatabase): ProtectedHandler {
 
 export function deleteProductHandler(db: AppDatabase): ProtectedHandler {
   return (req, res) => {
-    const { id } = findProduct(db, parseProductId(req.params.id));
+    const { id } = findProduct(db, parseId(req.params.id, 'Product'));
     try {
       db.delete(products).where(eq(products.id, id)).run();
     } catch (error) {

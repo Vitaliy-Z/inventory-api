@@ -5,7 +5,11 @@ import { currentEmployeeHandler, registerHandler } from './employees/employees.j
 import { errorHandler, notFoundHandler } from './errors.js';
 import { healthHandler } from './health/health.js';
 import { requestLogger } from './logger.js';
-import { listMovementsHandler, recordMovementHandler } from './movements/movements.js';
+import {
+  changeMovementHandler,
+  listMovementsHandler,
+  recordMovementHandler,
+} from './movements/movements.js';
 import {
   addProductHandler,
   changeProductHandler,
@@ -48,6 +52,7 @@ export function createApp({ db, logger, secureCookies = true }: AppDependencies)
 
   app.post('/products/:id/movements', recordMovementHandler(db));
   app.get('/products/:id/movements', listMovementsHandler(db));
+  app.patch('/movements/:id', changeMovementHandler(db));
 
   app.use(notFoundHandler);
   app.use(errorHandler);

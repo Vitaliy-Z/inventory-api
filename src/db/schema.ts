@@ -48,6 +48,9 @@ export const movements = sqliteTable(
     recordedAt: integer('recorded_at', { mode: 'timestamp_ms' })
       .notNull()
       .$defaultFn(() => new Date()),
+    /** Who last changed the movement and when. Both are empty until the first change. */
+    changedById: integer('changed_by_id').references(() => employees.id),
+    changedAt: integer('changed_at', { mode: 'timestamp_ms' }),
   },
   (table) => [index('movements_product_id_idx').on(table.productId)],
 );

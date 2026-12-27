@@ -47,6 +47,8 @@ test.each(['receipt', 'write-off'])(
       quantity: 4,
       recordedBy: employee,
       recordedAt: expect.stringMatching(/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/),
+      changedBy: null,
+      changedAt: null,
     });
     expect(Date.parse(response.body.recordedAt)).toBeGreaterThanOrEqual(before);
     expect(Date.parse(response.body.recordedAt)).toBeLessThanOrEqual(Date.now());
@@ -274,15 +276,188 @@ test.each([
   expect((await client.get(movementsPath)).body).toEqual([]);
 });
 
-test('both movement routes respond 401 without a session', async () => {
+test('every movement route responds 401 without a session', async () => {
   const { client, movementsPath } = await setUp();
+  const { body: receipt } = await client
+    .post(movementsPath)
+    .send({ type: 'receipt', quantity: 10 });
   client.set('Cookie', '');
 
   for (const response of [
     await client.post(movementsPath).send({ type: 'receipt', quantity: 5 }),
     await client.get(movementsPath),
+    await client.patch(`/movements/${receipt.id}`).send({ quantity: 5 }),
   ]) {
     expect(response.status).toBe(401);
     expect(response.body.error.code).toBe('UNAUTHORIZED');
   }
+});
+
+test('a movement changed by another employee shows who recorded it and who changed it', async () => {
+  const { app, client, employee, product, movementsPath } = await setUp();
+  const { client: graceClient, employee: grace } = await signIn(app, {
+    ...ada,
+    email: 'grace@example.com',
+    name: 'Grace Hopper',
+  });
+  const { body: receipt } = await client
+    .post(movementsPath)
+    .send({ type: 'receipt', quantity: 10 });
+  const before = Date.now();
+
+  const response = await graceClient.patch(`/movements/${receipt.id}`).send({ quantity: 8 });
+
+  expect(response.status).toBe(200);
+  expect(response.body).toEqual({
+    ...receipt,
+    quantity: 8,
+    recordedBy: employee,
+    changedBy: grace,
+    changedAt: expect.stringMatching(/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/),
+  });
+  expect(Date.parse(response.body.changedAt)).toBeGreaterThanOrEqual(before);
+  expect(Date.parse(response.body.changedAt)).toBeLessThanOrEqual(Date.now());
+  expect((await client.get(movementsPath)).body).toEqual([response.body]);
+  expect((await client.get(`/products/${product.id}`)).body.stock).toBe(8);
+});
+
+test.each([
+  ['a missing quantity', {}],
+  ['a quantity in a string', { quantity: '5' }],
+  ['a quantity of zero', { quantity: 0 }],
+  ['a negative quantity', { quantity: -1 }],
+  ['a fractional quantity', { quantity: 1.5 }],
+  ['a quantity above 1,000,000', { quantity: 1_000_001 }],
+  ['no JSON body', undefined],
+])('changing a movement with %s responds 400 and changes nothing', async (_case, body) => {
+  const { client, movementsPath } = await setUp();
+  const { body: receipt } = await client
+    .post(movementsPath)
+    .send({ type: 'receipt', quantity: 10 });
+
+  const response = await client.patch(`/movements/${receipt.id}`).send(body);
+
+  expect(response.status).toBe(400);
+  expect(response.body.error.code).toBe('BAD_REQUEST');
+  expect(response.body.error.message).toMatch(/^quantity /);
+  expect((await client.get(movementsPath)).body).toEqual([receipt]);
+});
+
+test.each([
+  ['an unknown id', '999'],
+  ['a word', 'abc'],
+  ['a leading zero', '01'],
+])('%s in place of a movement id responds 404', async (_case, id) => {
+  const { client, movementsPath } = await setUp();
+  const { body: receipt } = await client
+    .post(movementsPath)
+    .send({ type: 'receipt', quantity: 10 });
+  expect(receipt.id).toBe(1);
+
+  for (const response of [
+    await client.patch(`/movements/${id}`).send({ quantity: 5 }),
+    await client.patch(`/movements/${id}`).send({}),
+  ]) {
+    expect(response.status).toBe(404);
+    expect(response.body.error).toEqual({ code: 'NOT_FOUND', message: 'Movement not found' });
+  }
+  expect((await client.get(movementsPath)).body).toEqual([receipt]);
+});
+
+test('sending the current quantity leaves the movement and who last changed it as they were', async () => {
+  const { app, client, movementsPath } = await setUp();
+  const { client: graceClient } = await signIn(app, {
+    ...ada,
+    email: 'grace@example.com',
+    name: 'Grace Hopper',
+  });
+  const { body: receipt } = await client
+    .post(movementsPath)
+    .send({ type: 'receipt', quantity: 10 });
+
+  const unchanged = await graceClient.patch(`/movements/${receipt.id}`).send({ quantity: 10 });
+  const changed = await client.patch(`/movements/${receipt.id}`).send({ quantity: 8 });
+  const repeated = await graceClient.patch(`/movements/${receipt.id}`).send({ quantity: 8 });
+
+  expect(unchanged.status).toBe(200);
+  expect(unchanged.body).toEqual(receipt);
+  expect(repeated.status).toBe(200);
+  expect(repeated.body).toEqual(changed.body);
+  expect((await client.get(movementsPath)).body).toEqual([changed.body]);
+});
+
+test.each([
+  ['reducing a receipt', 'receipt', 5],
+  ['increasing a write-off', 'write-off', 11],
+])(
+  '%s below a stock of 0 responds 409 with the current stock and changes nothing',
+  async (_case, type, quantity) => {
+    const { client, product, movementsPath } = await setUp();
+    await client.post(movementsPath).send({ type: 'receipt', quantity: 10 });
+    await client.post(movementsPath).send({ type: 'write-off', quantity: 6 });
+    const { body: history } = await client.get(movementsPath);
+    const movement = history.find((candidate: { type: string }) => candidate.type === type);
+
+    const response = await client.patch(`/movements/${movement.id}`).send({ quantity });
+
+    expect(response.status).toBe(409);
+    expect(response.body.error.code).toBe('CONFLICT');
+    expect(response.body.error.message).toMatch(/\b4\b/);
+    expect((await client.get(movementsPath)).body).toEqual(history);
+    expect((await client.get(`/products/${product.id}`)).body.stock).toBe(4);
+  },
+);
+
+test.each([
+  ['reducing a receipt', 'receipt', 6],
+  ['increasing a write-off', 'write-off', 10],
+])('%s to a stock of exactly 0 succeeds', async (_case, type, quantity) => {
+  const { client, product, movementsPath } = await setUp();
+  await client.post(movementsPath).send({ type: 'receipt', quantity: 10 });
+  await client.post(movementsPath).send({ type: 'write-off', quantity: 6 });
+  const { body: history } = await client.get(movementsPath);
+  const movement = history.find((candidate: { type: string }) => candidate.type === type);
+
+  const response = await client.patch(`/movements/${movement.id}`).send({ quantity });
+
+  expect(response.status).toBe(200);
+  expect((await client.get(`/products/${product.id}`)).body.stock).toBe(0);
+});
+
+test('only the current stock is checked when a movement changes, not the past one', async () => {
+  const { client, product, movementsPath } = await setUp();
+  const { body: first } = await client.post(movementsPath).send({ type: 'receipt', quantity: 10 });
+  await client.post(movementsPath).send({ type: 'write-off', quantity: 10 });
+  await client.post(movementsPath).send({ type: 'receipt', quantity: 10 });
+
+  const response = await client.patch(`/movements/${first.id}`).send({ quantity: 1 });
+
+  expect(response.status).toBe(200);
+  expect((await client.get(`/products/${product.id}`)).body.stock).toBe(1);
+});
+
+test('a change by the author is marked too, and only the quantity can be changed', async () => {
+  const { client, employee, product, movementsPath } = await setUp();
+  const { body: nut } = await client.post('/products').send({ sku: 'AB-2', name: 'Nut' });
+  const { body: receipt } = await client
+    .post(movementsPath)
+    .send({ type: 'receipt', quantity: 10 });
+
+  const response = await client.patch(`/movements/${receipt.id}`).send({
+    quantity: 8,
+    type: 'write-off',
+    productId: nut.id,
+    recordedAt: '2000-01-01T00:00:00.000Z',
+    changedAt: '2000-01-01T00:00:00.000Z',
+  });
+
+  expect(response.status).toBe(200);
+  expect(response.body).toEqual({
+    ...receipt,
+    quantity: 8,
+    changedBy: employee,
+    changedAt: expect.not.stringMatching(/^2000/),
+  });
+  expect((await client.get(`/products/${product.id}`)).body.stock).toBe(8);
+  expect((await client.get(`/products/${nut.id}`)).body.stock).toBe(0);
 });

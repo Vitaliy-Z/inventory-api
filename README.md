@@ -146,7 +146,7 @@ curl http://localhost:3000/products/1/movements \
   -H 'Cookie: session=...' \
   -H 'Content-Type: application/json' \
   -d '{"type":"receipt","quantity":10}'
-# {"id":1,"productId":1,"type":"receipt","quantity":10,"recordedBy":{"id":1,"name":"Ada Lovelace"},"recordedAt":"2026-12-27T09:30:00.000Z"}
+# {"id":1,"productId":1,"type":"receipt","quantity":10,"recordedBy":{"id":1,"name":"Ada Lovelace"},"recordedAt":"2026-12-27T09:30:00.000Z","changedBy":null,"changedAt":null}
 ```
 
 | Field      | Rules                                                        |
@@ -161,6 +161,24 @@ Responds 201 with the movement, 400 when a field is invalid, 404 when the produc
 ### `GET /products/:id/movements`
 
 Responds 200 with an array of the product's movements, newest first, or 404 when the product does not exist. The array is empty when the product has no movements.
+
+In every movement response, `changedBy` is the employee who last changed the movement, as `{ id, name }`, and `changedAt` is the time of that change. Both are `null` until the first change.
+
+### `PATCH /movements/:id`
+
+Changes the quantity of a movement. Any employee can change any movement.
+
+```sh
+curl -X PATCH http://localhost:3000/movements/1 \
+  -H 'Cookie: session=...' \
+  -H 'Content-Type: application/json' \
+  -d '{"quantity":8}'
+# {"id":1,"productId":1,"type":"receipt","quantity":8,"recordedBy":{"id":1,"name":"Ada Lovelace"},"recordedAt":"2026-12-27T09:30:00.000Z","changedBy":{"id":2,"name":"Grace Hopper"},"changedAt":"2026-12-27T10:15:00.000Z"}
+```
+
+`quantity` follows the same rules as when recording. Other fields are ignored. Sending the current quantity changes nothing, including `changedBy` and `changedAt`.
+
+Responds 200 with the movement, 400 when the quantity is missing or invalid, 404 when the movement does not exist, or 409 when the change would make the current stock negative. The message of the 409 includes the current stock.
 
 ## Commands
 
