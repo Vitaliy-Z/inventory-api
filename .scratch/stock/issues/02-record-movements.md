@@ -6,18 +6,18 @@
 
 **Status:** done
 
-- [ ] `POST /products/:id/movements` with `type` and `quantity` responds 201 with `id`, `productId`, `type`, `quantity`, `recordedBy` and `recordedAt`. `recordedBy` is the signed-in employee as `{ id, name }`, and `recordedAt` is an ISO 8601 string set by the server. `changedBy` and `changedAt` come with ticket 03.
-- [ ] A type other than `receipt` or `write-off`, or a quantity that is not a whole JSON number from 1 to 1,000,000, responds 400 `BAD_REQUEST` with a message that names the field. The string `"5"` is refused.
-- [ ] Every product response has `stock`, calculated from movements and not stored. Products without movements have 0 and stay in the list.
-- [ ] Writing off exactly the stock succeeds and leaves 0. One unit more responds 409 `CONFLICT` with the current stock in the message, and records nothing.
-- [ ] The check and the write happen in one transaction. Of two simultaneous write-offs that together exceed the stock, only one succeeds.
-- [ ] `GET /products/:id/movements` responds 200 with that product's movements only, newest first, or an empty array. Movements recorded in the same millisecond keep their recording order.
-- [ ] Both movement routes respond 404 for an unknown or malformed product id and 401 without a session.
-- [ ] `DELETE /products/:id` responds 409 when the product has movements, and deletes nothing.
-- [ ] Movements stay with the product when its SKU changes.
-- [ ] A generated migration creates the movements table with an index by product and foreign keys that do not cascade.
-- [ ] The README documents the endpoints, `stock`, and the new 409 when deleting a product.
-- [ ] No new dependencies. Tests use only the seam agreed in the spec.
+- [x] `POST /products/:id/movements` with `type` and `quantity` responds 201 with `id`, `productId`, `type`, `quantity`, `recordedBy` and `recordedAt`. `recordedBy` is the signed-in employee as `{ id, name }`, and `recordedAt` is an ISO 8601 string set by the server. `changedBy` and `changedAt` come with ticket 03.
+- [x] A type other than `receipt` or `write-off`, or a quantity that is not a whole JSON number from 1 to 1,000,000, responds 400 `BAD_REQUEST` with a message that names the field. The string `"5"` is refused.
+- [x] Every product response has `stock`, calculated from movements and not stored. Products without movements have 0 and stay in the list.
+- [x] Writing off exactly the stock succeeds and leaves 0. One unit more responds 409 `CONFLICT` with the current stock in the message, and records nothing.
+- [x] The check and the write happen in one transaction. Of two simultaneous write-offs that together exceed the stock, only one succeeds.
+- [x] `GET /products/:id/movements` responds 200 with that product's movements only, newest first, or an empty array. Movements recorded in the same millisecond keep their recording order.
+- [x] Both movement routes respond 404 for an unknown or malformed product id and 401 without a session.
+- [x] `DELETE /products/:id` responds 409 when the product has movements, and deletes nothing.
+- [x] Movements stay with the product when its SKU changes.
+- [x] A generated migration creates the movements table with an index by product and foreign keys that do not cascade.
+- [x] The README documents the endpoints, `stock`, and the new 409 when deleting a product.
+- [x] No new dependencies. Tests use only the seam agreed in the spec.
 
 ## Check with requests
 

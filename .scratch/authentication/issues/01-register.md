@@ -6,16 +6,16 @@
 
 **Status:** done
 
-- [ ] Valid input responds 201 with the employee's `id`, `email` and `name`, sets no cookie, and never returns the password or its hash.
-- [ ] The email is trimmed and lowercased. An email that is already registered, in any letter case, responds 409 `CONFLICT`; a unique constraint in the database decides this.
-- [ ] A missing or invalid email, password or name responds 400 `BAD_REQUEST`. The message names the field and never repeats the password.
-- [ ] Passwords of 8 and 128 characters are accepted; 7 and 129 are rejected. Length is counted in Unicode code points. Spaces and Unicode are accepted, and nothing is trimmed.
-- [ ] The name is trimmed and must be 1 to 100 characters.
-- [ ] The database holds only a salted `scrypt` hash with its cost parameters, not the password.
-- [ ] The password does not appear in the logs.
-- [ ] The first migration creates the employees table. Tests apply the real migrations to the in-memory database.
-- [ ] The README adds `npm run db:migrate` to the setup steps, documents the endpoint, and warns that the API must stay on an internal network while registration is open and sign-in attempts are unlimited.
-- [ ] No new dependencies. Tests use only the seam agreed in the spec.
+- [x] Valid input responds 201 with the employee's `id`, `email` and `name`, sets no cookie, and never returns the password or its hash.
+- [x] The email is trimmed and lowercased. An email that is already registered, in any letter case, responds 409 `CONFLICT`; a unique constraint in the database decides this.
+- [x] A missing or invalid email, password or name responds 400 `BAD_REQUEST`. The message names the field and never repeats the password.
+- [x] Passwords of 8 and 128 characters are accepted; 7 and 129 are rejected. Length is counted in Unicode code points. Spaces and Unicode are accepted, and nothing is trimmed.
+- [x] The name is trimmed and must be 1 to 100 characters.
+- [x] The database holds only a salted `scrypt` hash with its cost parameters, not the password.
+- [x] The password does not appear in the logs.
+- [x] The first migration creates the employees table. Tests apply the real migrations to the in-memory database.
+- [x] The README adds `npm run db:migrate` to the setup steps, documents the endpoint, and warns that the API must stay on an internal network while registration is open and sign-in attempts are unlimited.
+- [x] No new dependencies. Tests use only the seam agreed in the spec.
 
 ## Check with requests
 

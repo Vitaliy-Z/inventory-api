@@ -6,18 +6,18 @@
 
 **Status:** done
 
-- [ ] `POST /products` responds 201 with `id`, `sku` and `name`. The name and the SKU are trimmed, and the SKU is stored in uppercase.
-- [ ] An SKU that is already taken, in any letter case, responds 409 `CONFLICT`, both when adding and when changing; a unique constraint in the database decides this. A product can keep its own SKU. Names may repeat.
-- [ ] A name of 1 to 200 characters and an SKU of 1 to 50 are accepted, counted in Unicode code points after trimming. Anything else responds 400 `BAD_REQUEST` with a message that names the field.
-- [ ] `GET /products` responds 200 with an array sorted by SKU, empty when there are no products.
-- [ ] `GET /products/:id` responds 200 with the product.
-- [ ] `PATCH /products/:id` changes the name, the SKU, or both, and responds 200 with the product. A body with neither responds 400.
-- [ ] `DELETE /products/:id` responds 204 without a body.
-- [ ] An unknown or malformed product id responds 404 `NOT_FOUND` on every route that takes one.
-- [ ] Every product route responds 401 without a session.
-- [ ] A generated migration creates the products table.
-- [ ] The README documents the endpoints and no longer says that there is no inventory logic.
-- [ ] No new dependencies. Tests use only the seam agreed in the spec.
+- [x] `POST /products` responds 201 with `id`, `sku` and `name`. The name and the SKU are trimmed, and the SKU is stored in uppercase.
+- [x] An SKU that is already taken, in any letter case, responds 409 `CONFLICT`, both when adding and when changing; a unique constraint in the database decides this. A product can keep its own SKU. Names may repeat.
+- [x] A name of 1 to 200 characters and an SKU of 1 to 50 are accepted, counted in Unicode code points after trimming. Anything else responds 400 `BAD_REQUEST` with a message that names the field.
+- [x] `GET /products` responds 200 with an array sorted by SKU, empty when there are no products.
+- [x] `GET /products/:id` responds 200 with the product.
+- [x] `PATCH /products/:id` changes the name, the SKU, or both, and responds 200 with the product. A body with neither responds 400.
+- [x] `DELETE /products/:id` responds 204 without a body.
+- [x] An unknown or malformed product id responds 404 `NOT_FOUND` on every route that takes one.
+- [x] Every product route responds 401 without a session.
+- [x] A generated migration creates the products table.
+- [x] The README documents the endpoints and no longer says that there is no inventory logic.
+- [x] No new dependencies. Tests use only the seam agreed in the spec.
 
 ## Check with requests
 

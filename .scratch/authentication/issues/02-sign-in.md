@@ -6,17 +6,17 @@
 
 **Status:** done
 
-- [ ] The correct email, in any letter case, and password respond 201 with the employee's `id`, `email` and `name`. The token never appears in the body.
-- [ ] The response sets a `session` cookie with `HttpOnly`, `SameSite=Lax`, `Path=/` and a seven-day lifetime.
-- [ ] The cookie has `Secure` by default and lacks it only when `NODE_ENV` is `development`.
-- [ ] An unknown email and a wrong password give identical 401 `UNAUTHORIZED` responses. An unknown email still costs equivalent hashing work, and hashes are compared in constant time.
-- [ ] A missing or non-string email or password responds 400 `BAD_REQUEST`. Registration's password length rule is not applied here.
-- [ ] The token is 32 random bytes. The database holds only its SHA-256 hash, the employee and an expiry exactly seven days after sign-in.
-- [ ] Each sign-in adds a session and keeps the employee's other active sessions. It deletes all expired sessions.
-- [ ] Deleting an employee's row deletes their sessions.
-- [ ] Neither the password nor the token appears in the logs.
-- [ ] A migration creates the sessions table, and the README documents the endpoint.
-- [ ] No new dependencies. Tests use only the seam agreed in the spec.
+- [x] The correct email, in any letter case, and password respond 201 with the employee's `id`, `email` and `name`. The token never appears in the body.
+- [x] The response sets a `session` cookie with `HttpOnly`, `SameSite=Lax`, `Path=/` and a seven-day lifetime.
+- [x] The cookie has `Secure` by default and lacks it only when `NODE_ENV` is `development`.
+- [x] An unknown email and a wrong password give identical 401 `UNAUTHORIZED` responses. An unknown email still costs equivalent hashing work, and hashes are compared in constant time.
+- [x] A missing or non-string email or password responds 400 `BAD_REQUEST`. Registration's password length rule is not applied here.
+- [x] The token is 32 random bytes. The database holds only its SHA-256 hash, the employee and an expiry exactly seven days after sign-in.
+- [x] Each sign-in adds a session and keeps the employee's other active sessions. It deletes all expired sessions.
+- [x] Deleting an employee's row deletes their sessions.
+- [x] Neither the password nor the token appears in the logs.
+- [x] A migration creates the sessions table, and the README documents the endpoint.
+- [x] No new dependencies. Tests use only the seam agreed in the spec.
 
 ## Check with requests
 

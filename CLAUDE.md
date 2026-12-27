@@ -33,7 +33,7 @@ After `implement`, leave the ticket's changes uncommitted and wait for the user'
 Only when the user says the review has passed, complete the ticket in this order:
 
 1. Commit all of the ticket's uncommitted changes.
-2. Set the status line in the ticket's Markdown file to `done` and commit that change separately.
+2. In the ticket's Markdown file, tick every acceptance criterion you have verified and set the status line to `done`. Commit that change separately.
 3. Push the commits.
 
 Write commit messages in English, in Conventional Commits format. Every commit for a ticket names its number and title as the scope, e.g. `feat(01-register): add registration endpoint`.

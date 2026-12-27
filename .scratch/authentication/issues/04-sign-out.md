@@ -6,12 +6,12 @@
 
 **Status:** done
 
-- [ ] With a valid session, the request responds 204, deletes that session from the database and clears the `session` cookie.
-- [ ] The old cookie value then gets 401, even if a client still sends it.
-- [ ] The employee's other sessions still work.
-- [ ] Without a valid session, the request responds 401.
-- [ ] The README documents the endpoint.
-- [ ] No new dependencies. Tests use only the seam agreed in the spec.
+- [x] With a valid session, the request responds 204, deletes that session from the database and clears the `session` cookie.
+- [x] The old cookie value then gets 401, even if a client still sends it.
+- [x] The employee's other sessions still work.
+- [x] Without a valid session, the request responds 401.
+- [x] The README documents the endpoint.
+- [x] No new dependencies. Tests use only the seam agreed in the spec.
 
 ## Check with requests
 
