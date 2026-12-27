@@ -4,7 +4,7 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [ ] Valid input responds 201 with the employee's `id`, `email` and `name`, sets no cookie, and never returns the password or its hash.
 - [ ] The email is trimmed and lowercased. An email that is already registered, in any letter case, responds 409 `CONFLICT`; a unique constraint in the database decides this.
