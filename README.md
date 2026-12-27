@@ -180,6 +180,17 @@ curl -X PATCH http://localhost:3000/movements/1 \
 
 Responds 200 with the movement, 400 when the quantity is missing or invalid, 404 when the movement does not exist, or 409 when the change would make the current stock negative. The message of the 409 includes the current stock.
 
+### `DELETE /movements/:id`
+
+Deletes a movement recorded by mistake. Any employee can delete any movement. It leaves no trace in the history.
+
+```sh
+curl -i -X DELETE http://localhost:3000/movements/1 -H 'Cookie: session=...'
+# HTTP/1.1 204 No Content
+```
+
+Responds 204 without a body, 404 when the movement does not exist, or 409 when the deletion would make the current stock negative. The message of the 409 includes the current stock.
+
 ## Commands
 
 | Command                | Purpose                                      |

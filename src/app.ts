@@ -7,6 +7,7 @@ import { healthHandler } from './health/health.js';
 import { requestLogger } from './logger.js';
 import {
   changeMovementHandler,
+  deleteMovementHandler,
   listMovementsHandler,
   recordMovementHandler,
 } from './movements/movements.js';
@@ -53,6 +54,7 @@ export function createApp({ db, logger, secureCookies = true }: AppDependencies)
   app.post('/products/:id/movements', recordMovementHandler(db));
   app.get('/products/:id/movements', listMovementsHandler(db));
   app.patch('/movements/:id', changeMovementHandler(db));
+  app.delete('/movements/:id', deleteMovementHandler(db));
 
   app.use(notFoundHandler);
   app.use(errorHandler);

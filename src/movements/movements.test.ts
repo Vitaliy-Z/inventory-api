@@ -287,6 +287,7 @@ test('every movement route responds 401 without a session', async () => {
     await client.post(movementsPath).send({ type: 'receipt', quantity: 5 }),
     await client.get(movementsPath),
     await client.patch(`/movements/${receipt.id}`).send({ quantity: 5 }),
+    await client.delete(`/movements/${receipt.id}`),
   ]) {
     expect(response.status).toBe(401);
     expect(response.body.error.code).toBe('UNAUTHORIZED');
@@ -357,6 +358,7 @@ test.each([
   for (const response of [
     await client.patch(`/movements/${id}`).send({ quantity: 5 }),
     await client.patch(`/movements/${id}`).send({}),
+    await client.delete(`/movements/${id}`),
   ]) {
     expect(response.status).toBe(404);
     expect(response.body.error).toEqual({ code: 'NOT_FOUND', message: 'Movement not found' });
@@ -460,4 +462,84 @@ test('a change by the author is marked too, and only the quantity can be changed
   });
   expect((await client.get(`/products/${product.id}`)).body.stock).toBe(8);
   expect((await client.get(`/products/${nut.id}`)).body.stock).toBe(0);
+});
+
+test("deleting a colleague's movement responds 204 without a body and updates the history and the stock", async () => {
+  const { app, client, product, movementsPath } = await setUp();
+  const { client: graceClient } = await signIn(app, {
+    ...ada,
+    email: 'grace@example.com',
+    name: 'Grace Hopper',
+  });
+  const { body: receipt } = await client
+    .post(movementsPath)
+    .send({ type: 'receipt', quantity: 10 });
+  const { body: writeOff } = await client
+    .post(movementsPath)
+    .send({ type: 'write-off', quantity: 6 });
+
+  const response = await graceClient.delete(`/movements/${writeOff.id}`);
+
+  expect(response.status).toBe(204);
+  expect(response.text).toBe('');
+  expect((await client.get(movementsPath)).body).toEqual([receipt]);
+  expect((await client.get(`/products/${product.id}`)).body.stock).toBe(10);
+});
+
+test('deleting a receipt below a stock of 0 responds 409 with the current stock and deletes nothing', async () => {
+  const { client, product, movementsPath } = await setUp();
+  const { body: receipt } = await client
+    .post(movementsPath)
+    .send({ type: 'receipt', quantity: 10 });
+  await client.post(movementsPath).send({ type: 'write-off', quantity: 6 });
+  const { body: history } = await client.get(movementsPath);
+
+  const response = await client.delete(`/movements/${receipt.id}`);
+
+  expect(response.status).toBe(409);
+  expect(response.body.error.code).toBe('CONFLICT');
+  expect(response.body.error.message).toMatch(/\b4\b/);
+  expect((await client.get(movementsPath)).body).toEqual(history);
+  expect((await client.get(`/products/${product.id}`)).body.stock).toBe(4);
+});
+
+test('only the current stock is checked when a movement is deleted, not the past one', async () => {
+  const { client, product, movementsPath } = await setUp();
+  const { body: first } = await client.post(movementsPath).send({ type: 'receipt', quantity: 10 });
+  await client.post(movementsPath).send({ type: 'write-off', quantity: 10 });
+  await client.post(movementsPath).send({ type: 'receipt', quantity: 10 });
+
+  const response = await client.delete(`/movements/${first.id}`);
+
+  expect(response.status).toBe(204);
+  expect((await client.get(`/products/${product.id}`)).body.stock).toBe(0);
+});
+
+test('a product can be deleted after its last movement is deleted', async () => {
+  const { client, product, movementsPath } = await setUp();
+  const { body: receipt } = await client
+    .post(movementsPath)
+    .send({ type: 'receipt', quantity: 10 });
+  await client.delete(`/movements/${receipt.id}`);
+  expect((await client.get(movementsPath)).body).toEqual([]);
+
+  const response = await client.delete(`/products/${product.id}`);
+
+  expect(response.status).toBe(204);
+  expect((await client.get(`/products/${product.id}`)).status).toBe(404);
+});
+
+test('deleting an already deleted movement responds 404, also after another one is recorded', async () => {
+  const { client, movementsPath } = await setUp();
+  const { body: deleted } = await client
+    .post(movementsPath)
+    .send({ type: 'receipt', quantity: 10 });
+  await client.delete(`/movements/${deleted.id}`);
+  const { body: next } = await client.post(movementsPath).send({ type: 'receipt', quantity: 5 });
+
+  const response = await client.delete(`/movements/${deleted.id}`);
+
+  expect(response.status).toBe(404);
+  expect(response.body.error).toEqual({ code: 'NOT_FOUND', message: 'Movement not found' });
+  expect((await client.get(movementsPath)).body).toEqual([next]);
 });

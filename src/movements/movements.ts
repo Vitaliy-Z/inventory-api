@@ -137,3 +137,25 @@ export function changeMovementHandler(db: AppDatabase): ProtectedHandler {
     res.json(changed);
   };
 }
+
+export function deleteMovementHandler(db: AppDatabase): ProtectedHandler {
+  return (req, res) => {
+    // Takes the write lock before reading the stock, so it cannot change before the deletion.
+    db.transaction(
+      (tx) => {
+        const movement = findMovement(tx, parseId(req.params.id, 'Movement'));
+        const { stock } = findProduct(tx, movement.productId);
+        if (movement.type === 'receipt' && movement.quantity > stock) {
+          throw new ClientError(
+            409,
+            `deletion would make the stock negative, the current stock is ${stock}`,
+          );
+        }
+        tx.delete(movements).where(eq(movements.id, movement.id)).run();
+      },
+      { behavior: 'immediate' },
+    );
+
+    res.status(204).end();
+  };
+}
