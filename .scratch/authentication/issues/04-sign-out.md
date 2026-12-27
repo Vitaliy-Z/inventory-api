@@ -4,7 +4,7 @@
 
 **Blocked by:** 03 Require a session (it identifies the current session, and `GET /employees/me` shows that access has ended)
 
-**Status:** done
+Status: done
 
 - [x] With a valid session, the request responds 204, deletes that session from the database and clears the `session` cookie.
 - [x] The old cookie value then gets 401, even if a client still sends it.

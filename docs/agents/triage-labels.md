@@ -12,4 +12,6 @@ The skills speak in terms of five canonical triage roles. This file maps those r
 
 When a skill mentions a role (e.g. "apply the AFK-ready triage label"), use the corresponding label string from this table.
 
+Besides these roles, a ticket can have the status `done`: it is implemented and has passed the user's review. Write every status as a plain `Status: <value>` line, without bold, so that `grep` finds it.
+
 Edit the "Label in our tracker" column to match whatever vocabulary you actually use.

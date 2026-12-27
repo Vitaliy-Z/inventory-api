@@ -4,7 +4,7 @@
 
 **Blocked by:** 02 (Record movements and see stock)
 
-**Status:** done
+Status: done
 
 - [x] `PATCH /movements/:id` with `quantity` responds 200 with the movement. The quantity follows the same rules as when recording; a missing or invalid one responds 400 `BAD_REQUEST`.
 - [x] Every movement response, including those from ticket 02, has `changedBy` and `changedAt`. Both are `null` until the first change; after it, `changedBy` is `{ id, name }` and `changedAt` is an ISO 8601 string.
