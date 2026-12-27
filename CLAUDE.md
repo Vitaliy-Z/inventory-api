@@ -1,3 +1,11 @@
+## Checks
+
+Run before reporting work as done; CI runs the same set:
+
+```sh
+npm run typecheck && npm run lint && npm run format:check && npm test && npm run build
+```
+
 ## Agent skills
 
 ### Issue tracker

@@ -1,0 +1,6 @@
+package-lock.json
+dist/
+data/
+drizzle/
+docs/agents/
+.scratch/
