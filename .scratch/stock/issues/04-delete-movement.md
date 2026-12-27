@@ -4,7 +4,7 @@
 
 **Blocked by:** 02 (Record movements and see stock)
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [ ] `DELETE /movements/:id` responds 204 without a body. The movement disappears from the history, and the stock changes accordingly.
 - [ ] An employee can delete a movement that another employee recorded.
