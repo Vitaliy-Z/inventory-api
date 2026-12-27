@@ -12,6 +12,8 @@ npm run typecheck && npm run lint && npm run format:check && npm test && npm run
 
 Issues and specs live as local markdown files under `.scratch/<feature>/`. See `docs/agents/issue-tracker.md`.
 
+Do not read the specs of completed features. A feature is completed when every ticket in its `issues/` directory has the status `done`; check the status lines with `grep`, without opening the spec.
+
 ### Triage labels
 
 Default vocabulary: `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`. See `docs/agents/triage-labels.md`.
