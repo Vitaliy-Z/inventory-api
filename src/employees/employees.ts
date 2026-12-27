@@ -47,7 +47,7 @@ function parseName(value: unknown) {
 }
 
 /** Counts Unicode code points, so an emoji such as 🔑 is one character. */
-function hasLength(value: string, min: number, max: number) {
+export function hasLength(value: string, min: number, max: number) {
   const { length } = [...value];
   return length >= min && length <= max;
 }

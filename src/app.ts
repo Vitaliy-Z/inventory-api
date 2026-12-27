@@ -5,6 +5,13 @@ import { currentEmployeeHandler, registerHandler } from './employees/employees.j
 import { errorHandler, notFoundHandler } from './errors.js';
 import { healthHandler } from './health/health.js';
 import { requestLogger } from './logger.js';
+import {
+  addProductHandler,
+  changeProductHandler,
+  deleteProductHandler,
+  getProductHandler,
+  listProductsHandler,
+} from './products/products.js';
 import { requireSession, signInHandler, signOutHandler } from './sessions/sessions.js';
 
 export interface AppDependencies {
@@ -31,6 +38,12 @@ export function createApp({ db, logger, secureCookies = true }: AppDependencies)
 
   app.get('/employees/me', currentEmployeeHandler);
   app.delete('/sessions/current', signOutHandler(db, { secureCookies }));
+
+  app.post('/products', addProductHandler(db));
+  app.get('/products', listProductsHandler(db));
+  app.get('/products/:id', getProductHandler(db));
+  app.patch('/products/:id', changeProductHandler(db));
+  app.delete('/products/:id', deleteProductHandler(db));
 
   app.use(notFoundHandler);
   app.use(errorHandler);

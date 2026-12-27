@@ -23,12 +23,21 @@ export const notFoundHandler: RequestHandler = (_req, res) => {
   sendError(res, 404, 'Route not found');
 };
 
+/** Replaces errors from Express and its body parser that need another response. */
+function replaceFrameworkError(error: Parameters<ErrorRequestHandler>[0]) {
+  // The body parser's error quotes the request body, which may hold a password.
+  if (error?.type === 'entity.parse.failed') {
+    return new ClientError(400, 'Malformed JSON in request body');
+  }
+  // The router fails to decode a path parameter such as %ZZ, so the path leads nowhere.
+  if (error?.status === 400 && error instanceof URIError) {
+    return new ClientError(404, 'Route not found');
+  }
+  return error;
+}
+
 export const errorHandler: ErrorRequestHandler = (originalError, _req, res, next) => {
-  // The body parser's error quotes the request body, which may hold a password, so replace it.
-  const error =
-    originalError?.type === 'entity.parse.failed'
-      ? new ClientError(400, 'Malformed JSON in request body')
-      : originalError;
+  const error = replaceFrameworkError(originalError);
 
   // pino-http logs this error together with the request.
   res.err = error;

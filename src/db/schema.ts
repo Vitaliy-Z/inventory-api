@@ -20,3 +20,13 @@ export const sessions = sqliteTable('sessions', {
     .references(() => employees.id, { onDelete: 'cascade' }),
   expiresAt: integer('expires_at', { mode: 'timestamp_ms' }).notNull(),
 });
+
+export const products = sqliteTable('products', {
+  id: integer().primaryKey({ autoIncrement: true }),
+  /** Trimmed and in uppercase. */
+  sku: text().notNull().unique(),
+  name: text().notNull(),
+  createdAt: integer('created_at', { mode: 'timestamp_ms' })
+    .notNull()
+    .$defaultFn(() => new Date()),
+});

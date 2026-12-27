@@ -1,6 +1,6 @@
 # Inventory API
 
-Inventory management API for a warehouse. So far employees can register, sign in and sign out; there is no inventory logic yet.
+Inventory management API for a warehouse. Employees can register, sign in and sign out, and manage the list of products.
 
 Stack: TypeScript, Express 5, Drizzle ORM, SQLite (`better-sqlite3`), Vitest.
 
@@ -89,6 +89,51 @@ curl http://localhost:3000/employees/me -H 'Cookie: session=...'
 ```
 
 Responds 200 with the employee, or 401 when the session is missing, unknown, malformed or expired.
+
+### `POST /products`
+
+Adds a product.
+
+```sh
+curl http://localhost:3000/products \
+  -H 'Cookie: session=...' \
+  -H 'Content-Type: application/json' \
+  -d '{"sku":"ab-1","name":"Bolt"}'
+# {"id":1,"sku":"AB-1","name":"Bolt"}
+```
+
+| Field  | Rules                                                                             |
+| ------ | --------------------------------------------------------------------------------- |
+| `sku`  | 1 to 50 characters after trimming; stored in uppercase; unique regardless of case |
+| `name` | 1 to 200 characters after trimming; may repeat                                    |
+
+Responds 201 with the product, 400 when a field is invalid, or 409 when the SKU is already taken.
+
+### `GET /products`
+
+Responds 200 with an array of all products sorted by SKU. It is empty when there are no products.
+
+### `GET /products/:id`
+
+Responds 200 with the product, or 404 when it does not exist. On every route a malformed id counts as one that does not exist.
+
+### `PATCH /products/:id`
+
+Changes the SKU, the name, or both. The rules are the same as for `POST /products`.
+
+```sh
+curl -X PATCH http://localhost:3000/products/1 \
+  -H 'Cookie: session=...' \
+  -H 'Content-Type: application/json' \
+  -d '{"name":"Steel bolt"}'
+# {"id":1,"sku":"AB-1","name":"Steel bolt"}
+```
+
+Responds 200 with the product, 400 when a field is invalid or both are missing, 404 when the product does not exist, or 409 when another product has the SKU.
+
+### `DELETE /products/:id`
+
+Responds 204 without a body, or 404 when the product does not exist.
 
 ## Commands
 
