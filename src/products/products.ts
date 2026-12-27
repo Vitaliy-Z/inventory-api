@@ -2,9 +2,9 @@ import Database from 'better-sqlite3';
 import { asc, eq } from 'drizzle-orm';
 import type { AppDatabase } from '../db/database.js';
 import { products } from '../db/schema.js';
-import { hasLength } from '../employees/employees.js';
 import { ClientError } from '../errors.js';
 import type { ProtectedHandler } from '../sessions/sessions.js';
+import { parseText } from '../validation.js';
 
 const productFields = { id: products.id, sku: products.sku, name: products.name };
 
@@ -15,19 +15,11 @@ function parseNewProduct(body: unknown) {
 
 function parseSku(value: unknown) {
   // Uppercase can be longer: ß becomes SS. The limit applies to the SKU as it is stored.
-  const sku = typeof value === 'string' ? value.trim().toUpperCase() : '';
-  if (!hasLength(sku, 1, 50)) {
-    throw new ClientError(400, 'sku must be a string of 1 to 50 characters');
-  }
-  return sku;
+  return parseText(typeof value === 'string' ? value.toUpperCase() : value, 'sku', 50);
 }
 
 function parseName(value: unknown) {
-  const name = typeof value === 'string' ? value.trim() : '';
-  if (!hasLength(name, 1, 200)) {
-    throw new ClientError(400, 'name must be a string of 1 to 200 characters');
-  }
-  return name;
+  return parseText(value, 'name', 200);
 }
 
 /** Takes only the fields that were sent. */

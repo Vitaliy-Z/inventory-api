@@ -3,6 +3,7 @@ import type { AppDatabase } from '../db/database.js';
 import { employees } from '../db/schema.js';
 import { ClientError } from '../errors.js';
 import type { ProtectedHandler } from '../sessions/sessions.js';
+import { hasLength, parseText } from '../validation.js';
 import { hashPassword } from './passwords.js';
 
 const MAX_EMAIL_LENGTH = 254;
@@ -13,7 +14,7 @@ function parseRegistration(body: unknown) {
   return {
     email: parseEmail(email),
     password: parseNewPassword(password),
-    name: parseName(name),
+    name: parseText(name, 'name', 100),
   };
 }
 
@@ -36,20 +37,6 @@ function parseNewPassword(value: unknown) {
     throw new ClientError(400, 'password must be a string of 8 to 128 characters');
   }
   return value;
-}
-
-function parseName(value: unknown) {
-  const name = typeof value === 'string' ? value.trim() : '';
-  if (!hasLength(name, 1, 100)) {
-    throw new ClientError(400, 'name must be a string of 1 to 100 characters');
-  }
-  return name;
-}
-
-/** Counts Unicode code points, so an emoji such as 🔑 is one character. */
-export function hasLength(value: string, min: number, max: number) {
-  const { length } = [...value];
-  return length >= min && length <= max;
 }
 
 export function registerHandler(db: AppDatabase): RequestHandler {
