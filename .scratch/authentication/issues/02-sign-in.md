@@ -4,7 +4,7 @@
 
 **Blocked by:** 01 Register (there is no employee to sign in without it)
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [ ] The correct email, in any letter case, and password respond 201 with the employee's `id`, `email` and `name`. The token never appears in the body.
 - [ ] The response sets a `session` cookie with `HttpOnly`, `SameSite=Lax`, `Path=/` and a seven-day lifetime.
