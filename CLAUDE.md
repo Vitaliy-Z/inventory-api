@@ -1,0 +1,25 @@
+## Agent skills
+
+### Issue tracker
+
+Issues and specs live as local markdown files under `.scratch/<feature>/`. See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+Default vocabulary: `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`. See `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Single-context: one `GLOSSARY.md` and `docs/adr/` at the repo root. See `docs/agents/domain.md`.
+
+## Ticket workflow
+
+After `implement`, leave the ticket's changes uncommitted and wait for the user's review. This overrides the commit step in the `implement` skill. An agent's `code-review` does not count as that review.
+
+Only when the user says the review has passed, complete the ticket in this order:
+
+1. Commit all of the ticket's uncommitted changes.
+2. Set the status line in the ticket's Markdown file to `done` and commit that change separately.
+3. Push the commits.
+
+Write commit messages in English, in Conventional Commits format. Every commit for a ticket names its number and title as the scope, e.g. `feat(01-register): add registration endpoint`.
