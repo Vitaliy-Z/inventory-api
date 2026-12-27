@@ -14,6 +14,10 @@ Issues and specs live as local markdown files under `.scratch/<feature>/`. See `
 
 Do not read the specs of completed features. A feature is completed when every ticket in its `issues/` directory has the status `done`; check the status lines with `grep`, without opening the spec.
 
+### Ticket status
+
+Set a ticket's status to `done` only after the user's review has passed, following the order in "Ticket workflow" below.
+
 ### Triage labels
 
 Default vocabulary: `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`. See `docs/agents/triage-labels.md`.
