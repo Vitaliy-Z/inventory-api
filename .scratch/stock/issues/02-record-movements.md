@@ -4,7 +4,7 @@
 
 **Blocked by:** 01 (Manage products)
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [ ] `POST /products/:id/movements` with `type` and `quantity` responds 201 with `id`, `productId`, `type`, `quantity`, `recordedBy` and `recordedAt`. `recordedBy` is the signed-in employee as `{ id, name }`, and `recordedAt` is an ISO 8601 string set by the server. `changedBy` and `changedAt` come with ticket 03.
 - [ ] A type other than `receipt` or `write-off`, or a quantity that is not a whole JSON number from 1 to 1,000,000, responds 400 `BAD_REQUEST` with a message that names the field. The string `"5"` is refused.
