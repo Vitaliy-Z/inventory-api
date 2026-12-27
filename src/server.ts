@@ -22,15 +22,18 @@ const logger = createLogger({
 });
 const db = openDatabase(config.databasePath);
 
-const server = createApp({ db, logger }).listen(config.port, (error) => {
-  if (error) {
-    logger.fatal({ err: error }, 'Server failed to start');
-    db.$client.close();
-    process.exitCode = 1;
-    return;
-  }
-  logger.info({ port: config.port }, 'Server started');
-});
+const server = createApp({ db, logger, secureCookies: config.secureCookies }).listen(
+  config.port,
+  (error) => {
+    if (error) {
+      logger.fatal({ err: error }, 'Server failed to start');
+      db.$client.close();
+      process.exitCode = 1;
+      return;
+    }
+    logger.info({ port: config.port }, 'Server started');
+  },
+);
 
 function shutdown(signal: NodeJS.Signals) {
   logger.info({ signal }, 'Shutting down');

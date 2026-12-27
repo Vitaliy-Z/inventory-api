@@ -11,3 +11,12 @@ export const employees = sqliteTable('employees', {
     .notNull()
     .$defaultFn(() => new Date()),
 });
+
+export const sessions = sqliteTable('sessions', {
+  /** SHA-256 of the token in hex. The token itself exists only in the employee's cookie. */
+  tokenHash: text('token_hash').primaryKey(),
+  employeeId: integer('employee_id')
+    .notNull()
+    .references(() => employees.id, { onDelete: 'cascade' }),
+  expiresAt: integer('expires_at', { mode: 'timestamp_ms' }).notNull(),
+});

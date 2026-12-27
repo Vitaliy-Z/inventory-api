@@ -16,8 +16,13 @@ function parseRegistration(body: unknown) {
   };
 }
 
+/** Emails are stored and looked up in this form. */
+export function normalizeEmail(email: string) {
+  return email.trim().toLowerCase();
+}
+
 function parseEmail(value: unknown) {
-  const email = typeof value === 'string' ? value.trim().toLowerCase() : '';
+  const email = typeof value === 'string' ? normalizeEmail(value) : '';
   // The length check comes first: the pattern is slow on very long input.
   if (email.length > MAX_EMAIL_LENGTH || !EMAIL_PATTERN.test(email)) {
     throw new ClientError(400, 'email must be a valid email address');

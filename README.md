@@ -1,6 +1,6 @@
 # Inventory API
 
-Inventory management API for a warehouse. So far employees can register; there is no inventory logic yet.
+Inventory management API for a warehouse. So far employees can register and sign in; there is no inventory logic yet.
 
 Stack: TypeScript, Express 5, Drizzle ORM, SQLite (`better-sqlite3`), Vitest.
 
@@ -24,7 +24,7 @@ curl http://localhost:3000/health
 `GET /health` responds 503 with `{"status":"error"}` when the database is unavailable.
 
 > [!WARNING]
-> Keep the API on an internal network. Anyone who can reach it can register, and sign-in attempts will not be limited.
+> Keep the API on an internal network. Anyone who can reach it can register, and sign-in attempts are not limited.
 
 ## Endpoints
 
@@ -47,6 +47,22 @@ curl http://localhost:3000/employees \
 
 Responds 201 with the employee, 400 when a field is invalid, or 409 when the email is already registered.
 
+### `POST /sessions`
+
+Signs an employee in on one device.
+
+```sh
+curl -i http://localhost:3000/sessions \
+  -H 'Content-Type: application/json' \
+  -d '{"email":"ada@example.com","password":"correct horse"}'
+# Set-Cookie: session=...; Max-Age=604800; Path=/; Expires=...; HttpOnly; SameSite=Lax
+# {"id":1,"email":"ada@example.com","name":"Ada Lovelace"}
+```
+
+The session lasts seven days and its token is only in the cookie. Signing in again starts another session and keeps the others. The cookie also has `Secure`, except under `npm run dev`.
+
+Responds 201 with the employee, 400 when a field is missing or not a string, or 401 when the email or the password is wrong, without saying which.
+
 ## Commands
 
 | Command                | Purpose                                      |
@@ -66,11 +82,12 @@ Responds 201 with the employee, 400 when a field is invalid, or 409 when the ema
 
 Set environment variables, or copy `.env.example` to `.env`.
 
-| Variable        | Default               | Purpose                                                        |
-| --------------- | --------------------- | -------------------------------------------------------------- |
-| `PORT`          | `3000`                | HTTP port                                                      |
-| `DATABASE_PATH` | `./data/inventory.db` | SQLite file, created on first run                              |
-| `LOG_LEVEL`     | `info`                | `trace`, `debug`, `info`, `warn`, `error`, `fatal` or `silent` |
+| Variable        | Default               | Purpose                                                                                        |
+| --------------- | --------------------- | ---------------------------------------------------------------------------------------------- |
+| `PORT`          | `3000`                | HTTP port                                                                                      |
+| `DATABASE_PATH` | `./data/inventory.db` | SQLite file, created on first run                                                              |
+| `LOG_LEVEL`     | `info`                | `trace`, `debug`, `info`, `warn`, `error`, `fatal` or `silent`                                 |
+| `NODE_ENV`      | unset                 | `development` (set by `npm run dev`) turns on readable logs and drops `Secure` from the cookie |
 
 ## Errors
 

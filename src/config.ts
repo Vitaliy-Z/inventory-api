@@ -18,5 +18,6 @@ export function loadConfig(env: NodeJS.ProcessEnv) {
     port: Number(port),
     databasePath: env.DATABASE_PATH || './data/inventory.db',
     logLevel,
+    secureCookies: env.NODE_ENV !== 'development',
   };
 }
