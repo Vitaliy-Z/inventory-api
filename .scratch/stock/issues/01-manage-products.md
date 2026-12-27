@@ -4,7 +4,7 @@
 
 **Blocked by:** None (can start immediately)
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [ ] `POST /products` responds 201 with `id`, `sku` and `name`. The name and the SKU are trimmed, and the SKU is stored in uppercase.
 - [ ] An SKU that is already taken, in any letter case, responds 409 `CONFLICT`, both when adding and when changing; a unique constraint in the database decides this. A product can keep its own SKU. Names may repeat.
