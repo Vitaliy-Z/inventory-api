@@ -4,7 +4,7 @@
 
 **Blocked by:** 02 Sign in (access needs a session and its cookie)
 
-**Status:** done
+**Status:** ready-for-agent
 
 - [ ] `GET /employees/me` with a valid session responds 200 with the employee's `id`, `email` and `name`.
 - [ ] A missing, unknown, malformed or expired session gives the same 401 `UNAUTHORIZED` response in the shared error format.
