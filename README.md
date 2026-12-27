@@ -1,6 +1,6 @@
 # Inventory API
 
-Inventory management API for a warehouse. Employees can register, sign in and sign out, and manage the list of products.
+Inventory management API for a warehouse. Employees can register, sign in and sign out, manage the list of products, and record receipts and write-offs that make up the stock.
 
 Stack: TypeScript, Express 5, Drizzle ORM, SQLite (`better-sqlite3`), Vitest.
 
@@ -99,7 +99,7 @@ curl http://localhost:3000/products \
   -H 'Cookie: session=...' \
   -H 'Content-Type: application/json' \
   -d '{"sku":"ab-1","name":"Bolt"}'
-# {"id":1,"sku":"AB-1","name":"Bolt"}
+# {"id":1,"sku":"AB-1","name":"Bolt","stock":0}
 ```
 
 | Field  | Rules                                                                             |
@@ -107,11 +107,13 @@ curl http://localhost:3000/products \
 | `sku`  | 1 to 50 characters after trimming; stored in uppercase; unique regardless of case |
 | `name` | 1 to 200 characters after trimming; may repeat                                    |
 
+Every product response has `stock`: all receipts of the product minus all its write-offs, calculated on each request. A new product has 0.
+
 Responds 201 with the product, 400 when a field is invalid, or 409 when the SKU is already taken.
 
 ### `GET /products`
 
-Responds 200 with an array of all products sorted by SKU. It is empty when there are no products.
+Responds 200 with an array of all products sorted by SKU, including those with a `stock` of 0. It is empty when there are no products.
 
 ### `GET /products/:id`
 
@@ -126,14 +128,39 @@ curl -X PATCH http://localhost:3000/products/1 \
   -H 'Cookie: session=...' \
   -H 'Content-Type: application/json' \
   -d '{"name":"Steel bolt"}'
-# {"id":1,"sku":"AB-1","name":"Steel bolt"}
+# {"id":1,"sku":"AB-1","name":"Steel bolt","stock":6}
 ```
 
 Responds 200 with the product, 400 when a field is invalid or both are missing, 404 when the product does not exist, or 409 when another product has the SKU.
 
 ### `DELETE /products/:id`
 
-Responds 204 without a body, or 404 when the product does not exist.
+Responds 204 without a body, 404 when the product does not exist, or 409 when it has movements.
+
+### `POST /products/:id/movements`
+
+Records a receipt or a write-off of the product.
+
+```sh
+curl http://localhost:3000/products/1/movements \
+  -H 'Cookie: session=...' \
+  -H 'Content-Type: application/json' \
+  -d '{"type":"receipt","quantity":10}'
+# {"id":1,"productId":1,"type":"receipt","quantity":10,"recordedBy":{"id":1,"name":"Ada Lovelace"},"recordedAt":"2026-12-27T09:30:00.000Z"}
+```
+
+| Field      | Rules                                                        |
+| ---------- | ------------------------------------------------------------ |
+| `type`     | `receipt` or `write-off`                                     |
+| `quantity` | A whole JSON number from 1 to 1,000,000; strings are refused |
+
+The server sets `recordedBy` to the signed-in employee and `recordedAt` to the current time.
+
+Responds 201 with the movement, 400 when a field is invalid, 404 when the product does not exist, or 409 when a write-off exceeds the current stock. The message of the 409 includes the current stock.
+
+### `GET /products/:id/movements`
+
+Responds 200 with an array of the product's movements, newest first, or 404 when the product does not exist. The array is empty when the product has no movements.
 
 ## Commands
 

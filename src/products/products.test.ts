@@ -24,7 +24,7 @@ test('adding a product responds 201 with the name and SKU trimmed and the SKU in
   const response = await client.post('/products').send({ sku: ' ab-1 ', name: '  Bolt ' });
 
   expect(response.status).toBe(201);
-  expect(response.body).toEqual({ id: expect.any(Number), sku: 'AB-1', name: 'Bolt' });
+  expect(response.body).toEqual({ id: expect.any(Number), sku: 'AB-1', name: 'Bolt', stock: 0 });
 });
 
 test.each([
@@ -111,9 +111,9 @@ test('products are listed by SKU, not in the order they were added', async () =>
 
   expect(response.status).toBe(200);
   expect(response.body).toEqual([
-    { id: expect.any(Number), sku: 'A-1', name: 'Bolt' },
-    { id: expect.any(Number), sku: 'B-1', name: 'Bolt' },
-    { id: expect.any(Number), sku: 'C-1', name: 'Bolt' },
+    { id: expect.any(Number), sku: 'A-1', name: 'Bolt', stock: 0 },
+    { id: expect.any(Number), sku: 'B-1', name: 'Bolt', stock: 0 },
+    { id: expect.any(Number), sku: 'C-1', name: 'Bolt', stock: 0 },
   ]);
 });
 
@@ -125,7 +125,7 @@ test('opening a product responds 200 with that product', async () => {
   const response = await client.get(`/products/${added.id}`);
 
   expect(response.status).toBe(200);
-  expect(response.body).toEqual({ id: added.id, ...bolt });
+  expect(response.body).toEqual({ id: added.id, ...bolt, stock: 0 });
 });
 
 test.each([
@@ -140,8 +140,11 @@ test.each([
   const response = await client.patch(`/products/${added.id}`).send(change);
 
   expect(response.status).toBe(200);
-  expect(response.body).toEqual({ id: added.id, ...expected });
-  expect((await client.get('/products')).body).toEqual([{ id: added.id, ...expected }, other]);
+  expect(response.body).toEqual({ id: added.id, ...expected, stock: 0 });
+  expect((await client.get('/products')).body).toEqual([
+    { id: added.id, ...expected, stock: 0 },
+    other,
+  ]);
 });
 
 test.each([
@@ -192,7 +195,7 @@ test('a product can keep its own SKU when it changes', async () => {
     .send({ sku: 'ab-1', name: 'Steel bolt' });
 
   expect(response.status).toBe(200);
-  expect(response.body).toEqual({ id: added.id, sku: 'AB-1', name: 'Steel bolt' });
+  expect(response.body).toEqual({ id: added.id, sku: 'AB-1', name: 'Steel bolt', stock: 0 });
 });
 
 test('deleting a product responds 204 without a body and removes only that product', async () => {

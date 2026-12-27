@@ -1,12 +1,24 @@
 import Database from 'better-sqlite3';
-import { asc, eq } from 'drizzle-orm';
+import { asc, eq, sql } from 'drizzle-orm';
 import type { AppDatabase } from '../db/database.js';
-import { products } from '../db/schema.js';
+import { movements, products } from '../db/schema.js';
 import { ClientError } from '../errors.js';
 import type { ProtectedHandler } from '../sessions/sessions.js';
 import { parseText } from '../validation.js';
 
-const productFields = { id: products.id, sku: products.sku, name: products.name };
+/** Selects products as they appear in responses, with the stock calculated from movements. */
+function selectProducts(db: Pick<AppDatabase, 'select'>) {
+  return db
+    .select({
+      id: products.id,
+      sku: products.sku,
+      name: products.name,
+      stock: sql<number>`coalesce(sum(case ${movements.type} when 'receipt' then ${movements.quantity} else -${movements.quantity} end), 0)`,
+    })
+    .from(products)
+    .leftJoin(movements, eq(movements.productId, products.id))
+    .groupBy(products.id);
+}
 
 function parseNewProduct(body: unknown) {
   const { sku, name } = (body ?? {}) as Record<string, unknown>;
@@ -35,7 +47,7 @@ function parseProductChange(body: unknown) {
 }
 
 /** A malformed id counts as one that does not exist. */
-function parseProductId(value: unknown) {
+export function parseProductId(value: unknown) {
   const id = Number(value);
   if (!Number.isSafeInteger(id) || id < 1 || String(id) !== value) {
     throw productNotFound();
@@ -47,8 +59,8 @@ function productNotFound() {
   return new ClientError(404, 'Product not found');
 }
 
-function findProduct(db: AppDatabase, id: number) {
-  const product = db.select(productFields).from(products).where(eq(products.id, id)).get();
+export function findProduct(db: Pick<AppDatabase, 'select'>, id: number) {
+  const product = selectProducts(db).where(eq(products.id, id)).get();
   if (!product) {
     throw productNotFound();
   }
@@ -57,23 +69,23 @@ function findProduct(db: AppDatabase, id: number) {
 
 export function addProductHandler(db: AppDatabase): ProtectedHandler {
   return (req, res) => {
-    const product = db
+    const added = db
       .insert(products)
       .values(parseNewProduct(req.body))
       .onConflictDoNothing({ target: products.sku })
-      .returning(productFields)
+      .returning({ id: products.id })
       .get();
-    if (!product) {
+    if (!added) {
       throw new ClientError(409, 'sku is already taken');
     }
 
-    res.status(201).json(product);
+    res.status(201).json(findProduct(db, added.id));
   };
 }
 
 export function listProductsHandler(db: AppDatabase): ProtectedHandler {
   return (_req, res) => {
-    res.json(db.select(productFields).from(products).orderBy(asc(products.sku)).all());
+    res.json(selectProducts(db).orderBy(asc(products.sku)).all());
   };
 }
 
@@ -89,9 +101,7 @@ export function changeProductHandler(db: AppDatabase): ProtectedHandler {
     const { id } = findProduct(db, parseProductId(req.params.id));
     const change = parseProductChange(req.body);
     try {
-      res.json(
-        db.update(products).set(change).where(eq(products.id, id)).returning(productFields).get(),
-      );
+      db.update(products).set(change).where(eq(products.id, id)).run();
     } catch (error) {
       // SKU is the only unique column that a change can touch.
       if (error instanceof Database.SqliteError && error.code === 'SQLITE_CONSTRAINT_UNIQUE') {
@@ -99,13 +109,22 @@ export function changeProductHandler(db: AppDatabase): ProtectedHandler {
       }
       throw error;
     }
+    res.json(findProduct(db, id));
   };
 }
 
 export function deleteProductHandler(db: AppDatabase): ProtectedHandler {
   return (req, res) => {
     const { id } = findProduct(db, parseProductId(req.params.id));
-    db.delete(products).where(eq(products.id, id)).run();
+    try {
+      db.delete(products).where(eq(products.id, id)).run();
+    } catch (error) {
+      // Only movements refer to products.
+      if (error instanceof Database.SqliteError && error.code === 'SQLITE_CONSTRAINT_FOREIGNKEY') {
+        throw new ClientError(409, 'Product has movements');
+      }
+      throw error;
+    }
     res.status(204).end();
   };
 }
