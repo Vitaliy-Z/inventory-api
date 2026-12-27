@@ -1,6 +1,6 @@
 # Inventory API
 
-Inventory management API for a small shop. This is the project skeleton: it has no business logic yet.
+Inventory management API for a warehouse. This is the project skeleton: it has no business logic yet.
 
 Stack: TypeScript, Express 5, Drizzle ORM, SQLite (`better-sqlite3`), Vitest.
 
