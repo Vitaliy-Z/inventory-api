@@ -322,3 +322,57 @@ test('protected routes parse the request body only after the session check', asy
   expect(withoutSession.status).toBe(401);
   expect(withSession.status).toBe(400);
 });
+
+test('signing out responds 204 and ends only the current session', async () => {
+  const { app, db } = await buildApp();
+  const current = await signIn(app);
+  const other = await signIn(app);
+
+  const response = await request(app).delete('/sessions/current').set('Cookie', current);
+
+  expect(response.status).toBe(204);
+  expect(response.text).toBe('');
+  const withCurrent = await request(app).get('/employees/me').set('Cookie', current);
+  const withOther = await request(app).get('/employees/me').set('Cookie', other);
+  expect(withCurrent.status).toBe(401);
+  expect(withCurrent.body).toEqual(unauthorized);
+  expect(withOther.status).toBe(200);
+  const otherHash = createHash('sha256').update(other.slice('session='.length)).digest('hex');
+  expect(db.all<SessionRow>(sql`select * from sessions`).map((row) => row.token_hash)).toEqual([
+    otherHash,
+  ]);
+});
+
+test.each([
+  ['with Secure by default', {}, ['HttpOnly', 'Path=/', 'SameSite=Lax', 'Secure']],
+  [
+    'without Secure when the app is told so',
+    { secureCookies: false },
+    ['HttpOnly', 'Path=/', 'SameSite=Lax'],
+  ],
+])('signing out clears the cookie %s', async (_case, options, expected) => {
+  const { app } = await buildApp(options);
+  const cookie = await signIn(app);
+
+  const response = await request(app).delete('/sessions/current').set('Cookie', cookie);
+
+  const { token, attributes } = readCookie(response);
+  expect(token).toBe('');
+  expect([...attributes].sort()).toEqual(
+    ['Expires=Thu, 01 Jan 1970 00:00:00 GMT', ...expected].sort(),
+  );
+});
+
+test('signing out without a valid session responds 401', async () => {
+  const { app } = await buildApp();
+  const cookie = await signIn(app);
+  await request(app).delete('/sessions/current').set('Cookie', cookie);
+
+  const again = await request(app).delete('/sessions/current').set('Cookie', cookie);
+  const withoutCookie = await request(app).delete('/sessions/current');
+
+  for (const response of [again, withoutCookie]) {
+    expect(response.status).toBe(401);
+    expect(response.body).toEqual(unauthorized);
+  }
+});

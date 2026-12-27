@@ -1,6 +1,6 @@
 import { createHash, randomBytes } from 'node:crypto';
 import { and, eq, gt, lte } from 'drizzle-orm';
-import type { Request, RequestHandler, Response } from 'express';
+import type { CookieOptions, Request, RequestHandler, Response } from 'express';
 import type { AppDatabase } from '../db/database.js';
 import { employees, sessions } from '../db/schema.js';
 import { normalizeEmail } from '../employees/employees.js';
@@ -10,6 +10,11 @@ import { ClientError } from '../errors.js';
 const SESSION_LIFETIME_MS = 7 * 24 * 60 * 60 * 1000;
 const TOKEN_BYTES = 32;
 const COOKIE_NAME = 'session';
+
+/** Setting and clearing the cookie must use the same attributes, or browsers may keep it. */
+function cookieAttributes(secure: boolean) {
+  return { httpOnly: true, sameSite: 'lax', secure, path: '/' } satisfies CookieOptions;
+}
 
 /** What `requireSession` puts in `res.locals` for the handlers after it. */
 export interface SessionLocals {
@@ -66,10 +71,7 @@ export function signInHandler(
 
     const token = startSession(db, employee.id);
     res.cookie(COOKIE_NAME, token, {
-      httpOnly: true,
-      sameSite: 'lax',
-      secure: secureCookies,
-      path: '/',
+      ...cookieAttributes(secureCookies),
       maxAge: SESSION_LIFETIME_MS,
     });
     res.status(201).json({ id: employee.id, email: employee.email, name: employee.name });
@@ -105,5 +107,17 @@ export function requireSession(db: AppDatabase): RequestHandler {
     }
     Object.assign(res.locals, current satisfies SessionLocals);
     next();
+  };
+}
+
+/** Ends the session that the request came with. The employee's other sessions stay. */
+export function signOutHandler(
+  db: AppDatabase,
+  { secureCookies }: { secureCookies: boolean },
+): ProtectedHandler {
+  return (_req, res) => {
+    db.delete(sessions).where(eq(sessions.tokenHash, res.locals.session.tokenHash)).run();
+    res.clearCookie(COOKIE_NAME, cookieAttributes(secureCookies));
+    res.status(204).end();
   };
 }

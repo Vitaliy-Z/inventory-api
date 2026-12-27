@@ -1,6 +1,6 @@
 # Inventory API
 
-Inventory management API for a warehouse. So far employees can register and sign in; there is no inventory logic yet.
+Inventory management API for a warehouse. So far employees can register, sign in and sign out; there is no inventory logic yet.
 
 Stack: TypeScript, Express 5, Drizzle ORM, SQLite (`better-sqlite3`), Vitest.
 
@@ -66,6 +66,18 @@ curl -i http://localhost:3000/sessions \
 The session lasts seven days and its token is only in the cookie. Signing in again starts another session and keeps the others. The cookie also has `Secure`, except under `npm run dev`.
 
 Responds 201 with the employee, 400 when a field is missing or not a string, or 401 when the email or the password is wrong, without saying which.
+
+### `DELETE /sessions/current`
+
+Signs the employee out on the current device. Their sessions on other devices keep working.
+
+```sh
+curl -i -X DELETE http://localhost:3000/sessions/current -H 'Cookie: session=...'
+# HTTP/1.1 204 No Content
+# Set-Cookie: session=; Path=/; Expires=Thu, 01 Jan 1970 00:00:00 GMT; HttpOnly; SameSite=Lax
+```
+
+Responds 204 without a body and clears the `session` cookie, or 401 when the session is missing, unknown, malformed or expired. The old cookie value stops working at once.
 
 ### `GET /employees/me`
 

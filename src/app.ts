@@ -5,7 +5,7 @@ import { currentEmployeeHandler, registerHandler } from './employees/employees.j
 import { errorHandler, notFoundHandler } from './errors.js';
 import { healthHandler } from './health/health.js';
 import { requestLogger } from './logger.js';
-import { requireSession, signInHandler } from './sessions/sessions.js';
+import { requireSession, signInHandler, signOutHandler } from './sessions/sessions.js';
 
 export interface AppDependencies {
   db: AppDatabase;
@@ -30,6 +30,7 @@ export function createApp({ db, logger, secureCookies = true }: AppDependencies)
   app.use(express.json());
 
   app.get('/employees/me', currentEmployeeHandler);
+  app.delete('/sessions/current', signOutHandler(db, { secureCookies }));
 
   app.use(notFoundHandler);
   app.use(errorHandler);
